@@ -172,9 +172,11 @@
     }
     return n;
   }
-  function todayAddedCount() {
+  function todayAddedCount(y, m) {
     var t = todayStr(), n = 0;
+    var pre = y + '-' + pad(m) + '-';
     state.entries.forEach(function (e) {
+      if (e.date.indexOf(pre) !== 0) return;
       var d = new Date(e.createdAt);
       if (dateStr(d.getFullYear(), d.getMonth() + 1, d.getDate()) === t) n++;
     });
@@ -221,7 +223,7 @@
     var monthAll = entriesOfMonth(view.y, view.m);
     var totalAll = sumOf(monthAll);
     var z = zeroDays(monthAll, view.y, view.m);
-    var added = todayAddedCount();
+    var added = todayAddedCount(view.y, view.m);
 
     var label = (view.filter === 'all')
       ? view.m + '월 순지출'
