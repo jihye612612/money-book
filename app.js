@@ -54,10 +54,10 @@
     return {
       version: 1,
       methods: [
-        { id: 'm1', name: '카드 1', color: PALETTE[0], image: CARD_IMAGES[0] },
-        { id: 'm2', name: '카드 2', color: PALETTE[1], image: CARD_IMAGES[1] },
-        { id: 'm3', name: '현금·지역화폐', color: PALETTE[2], image: CARD_IMAGES[2] },
-        { id: 'm4', name: '간편결제', color: PALETTE[3], image: CARD_IMAGES[3] }
+        { id: 'm1', name: 'BC카드', color: '#f2b53c', image: CARD_IMAGES[0] },
+        { id: 'm2', name: '현대카드', color: '#9b7bd4', image: CARD_IMAGES[1] },
+        { id: 'm3', name: 'KB카드', color: '#ef7fa8', image: CARD_IMAGES[2] },
+        { id: 'm4', name: '현금·페이', color: '#7bc47f', image: CARD_IMAGES[3] }
       ],
       entries: []
     };
