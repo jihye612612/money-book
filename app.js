@@ -368,7 +368,7 @@
     }).join('');
 
     $('board').innerHTML =
-      '<div class="board-head"><span class="board-title">🗓️ ' + m + '월 무지출 도장판</span>' +
+      '<div class="board-head"><span class="board-title">📅 ' + m + '월 무지출 도장판</span>' +
         '<span class="board-hint">날짜 콕 눌러보기</span></div>' +
       '<div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
       '<div class="days">' + cells + '</div>' +
