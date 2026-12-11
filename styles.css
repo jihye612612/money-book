@@ -112,6 +112,8 @@ img{max-width:100%}
 .filters{
   display:flex;gap:6px;overflow-x:auto;padding:1px 2px 9px;margin:0 -2px 3px;
   scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-mask-image:linear-gradient(to right,#000 0,#000 92%,rgba(0,0,0,.15) 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 92%,rgba(0,0,0,.15) 100%);
 }
 .filters::-webkit-scrollbar{display:none}
 .fchip{
@@ -133,7 +135,7 @@ img{max-width:100%}
   width:40px;height:40px;flex:0 0 auto;border-radius:12px;
   border:2px solid var(--ink);object-fit:cover;background:#fff;
 }
-.banner .txt{font-size:13px;font-weight:800;line-height:1.45;color:var(--ink);letter-spacing:-.01em;text-wrap:balance}
+.banner .txt{font-size:13px;font-weight:800;line-height:1.45;color:var(--ink);letter-spacing:-.01em;text-wrap:balance;word-break:keep-all}
 .banner:active{filter:brightness(.98)}
 
 /* ===== 결제수단 카드 그리드 ===== */
@@ -181,7 +183,7 @@ img{max-width:100%}
 /* ===== 무지출 도장판 ===== */
 .board{padding:13px 7px 11px}
 .board-head{display:flex;align-items:center;gap:7px;padding:0 4px 2px}
-.board-title{font-size:15px;font-weight:900;letter-spacing:-.01em}
+.board-title{font-size:15px;font-weight:900;letter-spacing:-.01em;word-break:keep-all}
 .board-hint{
   margin-left:auto;flex:0 0 auto;border:2px solid #ef5c8c;color:#dc4a7c;background:#fff;
   border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:800;white-space:nowrap;
