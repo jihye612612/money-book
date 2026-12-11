@@ -393,7 +393,9 @@
     wrap.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + inner + '</div>';
     modalLayer.appendChild(wrap);
     document.body.style.overflow = 'hidden';
-    wrap.addEventListener('click', function (ev) { if (ev.target === wrap) closeSheet(); });
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target === wrap || (ev.target.closest && ev.target.closest('[data-close]'))) closeSheet();
+    });
     return wrap;
   }
   function closeSheet() {
