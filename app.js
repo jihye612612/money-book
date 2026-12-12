@@ -33,6 +33,7 @@
   function todayStr() { var t = todayParts(); return dateStr(t.y, t.m, t.d); }
   function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
   function weekdayOf(y, m, d) { return new Date(y, m - 1, d).getDay(); }
+  function isDateStr(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -53,6 +54,7 @@
   function defaultState() {
     return {
       version: 1,
+      meta: { startDate: todayStr() },   // 이 브라우저에서 가계부를 처음 연 날
       methods: [
         { id: 'm1', name: 'BC카드', color: '#f2b53c', image: CARD_IMAGES[0] },
         { id: 'm2', name: '현대카드', color: '#9b7bd4', image: CARD_IMAGES[1] },
@@ -66,6 +68,10 @@
   function normalize(raw) {
     var out = defaultState();
     if (!raw || typeof raw !== 'object') return out;
+
+    /* meta.startDate(처음 연 날)는 없던 예전 데이터에도 자동으로 채워요.
+       없으면 defaultState() 값(오늘)이 들어가고, 아래에서 가장 이른 기록 날짜를 따로 봐요. */
+    if (raw.meta && isDateStr(raw.meta.startDate)) out.meta.startDate = raw.meta.startDate;
 
     if (Array.isArray(raw.methods) && raw.methods.length) {
       out.methods = raw.methods.filter(function (m) { return m && m.id; }).map(function (m, i) {
@@ -107,6 +113,8 @@
     var parsed = null;
     if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
     state = normalize(parsed);
+    /* 처음 연 날짜가 비어 있던 기존 데이터는 지금 값을 만들어 저장해 둬요. */
+    if (!parsed || !parsed.meta || !isDateStr(parsed.meta.startDate)) save();
   }
 
   function save() {
@@ -158,17 +166,41 @@
     if (amount <= 30000) return 3;
     return 4;
   }
-  /* 그 달에서 '무지출(0원)로 지나간 날' 수 — 도장판과 같은 기준 */
+
+  /* 무지출 집계 규칙 — 요약과 도장판이 이 함수 하나를 같이 써요.
+     ① 그날이 '집계 시작일'부터 오늘까지 안에 있고
+     ② 그날 기록 합계가 0원(기록 없음 포함)이면 무지출 데이.
+     오늘도 '지금까지 쓴 게 없으면' 무지출 데이로 세고, 도장판 오늘 칸에도 0원 도장이 찍혀요.
+     집계 시작일 = min(앱을 처음 연 날 state.meta.startDate, 가장 이른 기록 날짜, 오늘)
+     → 가계부를 쓰기 전 날짜는 무지출로도, 도장으로도 세지 않아요. */
+  function earliestEntryDate() {
+    var first = null;
+    state.entries.forEach(function (e) { if (!first || e.date < first) first = e.date; });
+    return first;
+  }
+  function countStartStr() {
+    var t = todayStr();
+    var start = (state.meta && isDateStr(state.meta.startDate)) ? state.meta.startDate : t;
+    if (start > t) start = t;                 // 기기 날짜가 뒤로 갔을 때도 오늘까지만
+    var first = earliestEntryDate();
+    if (first && first < start) start = first; // 첫 기록이 시작일보다 이르면 그 날부터
+    return start;
+  }
+
+  /* 그 달에서 집계 시작일~오늘 안에 '무지출(0원)로 지나간 날' 수 — 도장판과 같은 기준 */
   function zeroDays(countedList, y, m) {
     var totals = totalsByDay(countedList);
     var t = todayParts();
     var dim = daysInMonth(y, m);
+    var start = countStartStr();
     var last = 0;
     if (y < t.y || (y === t.y && m < t.m)) last = dim;
     else if (y === t.y && m === t.m) last = Math.min(t.d, dim);
     var n = 0;
     for (var d = 1; d <= last; d++) {
-      if (!totals[dateStr(y, m, d)]) n++;
+      var ds = dateStr(y, m, d);
+      if (ds < start) continue;
+      if (!totals[ds]) n++;
     }
     return n;
   }
@@ -346,6 +378,7 @@
     var firstDow = weekdayOf(y, m, 1);
     var t = todayParts();
     var tStr = dateStr(t.y, t.m, t.d);
+    var start = countStartStr();   // 이 날 전에는 도장을 찍지 않아요 (요약의 무지출 데이와 같은 기준)
 
     var cells = '';
     for (var b = 0; b < firstDow; b++) cells += '<div></div>';
@@ -353,9 +386,10 @@
     for (var d = 1; d <= dim; d++) {
       var ds = dateStr(y, m, d);
       var dow = (firstDow + d - 1) % 7;
-      var cls = 'day' + (dow === 0 ? ' sun' : '') + (dow === 6 ? ' sat' : '') + (ds === tStr ? ' today' : '');
+      var cls = 'day' + (dow === 0 ? ' sun' : '') + (dow === 6 ? ' sat' : '') +
+        (ds === tStr ? ' today' : '') + (ds < start ? ' pre' : '');
       var stamp;
-      if (ds <= tStr) {
+      if (ds <= tStr && ds >= start) {
         var tier = tierOf(totals[ds] || 0);
         stamp = '<span class="stampbox"><img src="' + STAMPS[tier].img + '" alt="' + STAMPS[tier].label + '" loading="lazy"></span>';
       } else {
@@ -520,7 +554,10 @@
             '<span class="fdot" style="background:' + esc(mm.color) + ';vertical-align:0"></span> ' + esc(mm.name) + '</span></span>' +
           '<span class="amt">' + fmt(e.amount) + '원</span>' +
         '</button>';
-    }).join('') : '<div class="list-empty">이 날은 기록이 없어요<br>0원, 무지출 데이 🌱</div>';
+    }).join('') : '<div class="list-empty">' +
+      (ds < countStartStr() ? '가계부를 쓰기 전 날이에요'
+        : ds > todayStr() ? '아직 오지 않은 날이에요'
+        : '이 날은 기록이 없어요<br>0원, 무지출 데이 🌱') + '</div>';
 
     var wrap = openSheet(
       headHtml(m + '월 ' + d + '일 (' + dow + ')') +
@@ -649,6 +686,7 @@
       if (t.closest('[data-clear]')) {
         if (!window.confirm('모든 기록(' + state.entries.length + '건)을 지울까요? 되돌릴 수 없어요.')) return;
         state.entries = [];
+        state.meta.startDate = todayStr();   // 기록을 모두 지웠으니 무지출 집계도 오늘부터 다시
         save(); render(); openSettings(); toast('모든 기록을 지웠어요');
       }
     });
@@ -680,6 +718,7 @@
       app: 'money-book',
       version: 1,
       exportedAt: new Date().toISOString(),
+      meta: state.meta,
       methods: state.methods,
       entries: state.entries
     };
